@@ -4,18 +4,17 @@ Ask questions about RBI circulars, directions and FAQs. Answers come **only** fr
 citation ([1], [2]) and the file + page of every source. Old (withdrawn / superseded) circulars are
 hidden unless the question asks for them.
 
-Everything runs **locally** with Ollama: search model `nomic-embed-text`, chat model `qwen3:8b`
-("thinking" switched off). No API key, and no question or document leaves the PC.
+It runs on your own machine or server with Ollama: search model `nomic-embed-text`, chat model
+`qwen3:8b` ("thinking" switched off). No API key, and no question or document is sent to an outside
+AI service.
 
-## Deployment
-Live demo: https://rbicircular.krishnamoorthyms.me/
+## Live demo and video
 
-## Demo
+- **Live demo:** https://rbicircular.krishnamoorthyms.me/
+  ( when the server is off; then use the video)
+- **Video:** [Watch the demo](Demo/demo.mp4)
 
-▶ **Video:** [Watch the demo](Demo/demo.mp4)
-
-<!-- Optional: a GIF of the chat -->
-<!-- ![Demo](docs/demo.gif) -->
+See [Deployment](#deployment) for how it is hosted.
 
 ## How it works
 
@@ -61,9 +60,13 @@ flowchart LR
 | `tests/test_logic.py` | 58 fast tests of the logic (no Ollama needed) |
 | `rename_pdfs.py` | Gives the PDFs in `raw_pdfs/` clear file names (shown to users as the source) |
 | `eval_report.md` | The evaluation report (made by `python eval.py --report`) |
-| `test_result/` | Every result CSV (latest): `eval_results.csv` (one row per run), `eval_details_*.csv` (every question), `manual_grades_*.csv` (hand grades). `test_result/old/<date_time>/` keeps the earlier version of every file that a new run replaced |
+| `test_result/` | Result CSVs: `eval_results.csv` (one row per run) and `eval_details_*.csv` (every question). `manual_grades_*.csv` (hand grades) and `old/<date_time>/` (earlier versions of replaced files) are created when you run `--grade` or a new evaluation |
+| `corpus_report.md`, `lost_docs_report.txt` | Made by `check_corpus.py` and `check_lost_docs.py` |
+| `Demo/demo.mp4` | The demo video |
 | `requirements.txt` | Python libraries |
 | `requirements-ragas.txt` | Extra libraries for the RAGAS evaluation (separate venv) |
+| `.github/workflows/tests.yml` | Runs the 58 tests on every push (GitHub Actions) |
+| `.github/workflows/full-eval.yml` | Full evaluation on my own runner (started by hand; needs Ollama and the PDFs) |
 
 ## Setup (one time)
 
@@ -80,7 +83,9 @@ Tested with **Python 3.12** on Windows 11.
    .venv\Scripts\activate          (Windows)   |   source .venv/bin/activate   (Linux/Mac)
    python -m pip install -r requirements.txt
    ```
-3. Put the PDFs in `raw_pdfs/` (they are not in the repository).
+3. Download the PDFs used in this project: **[raw_pdfs.zip](RAW_PDFS_LINK)** (public RBI circulars,
+   directions and FAQs from rbi.org.in). Unzip into `raw_pdfs/`. Keep the file names: the test sets
+   refer to them. The PDFs are not in the repository on purpose (size).
 4. OCR (optional, for scanned pages): see [OCR setup](#ocr-setup-scanned-pages).
 
 > On a company PC where Device Guard blocks `.exe` files inside `.venv`, start every tool through
@@ -352,10 +357,18 @@ Then clean the PDFs again: `python clean_pdfs.py --force`
 
 ## Deployment
 
-The chatbot runs **locally only**. It needs Ollama with `qwen3:8b` (about 5 GB) and
-`nomic-embed-text`, and free hosting services do not offer a machine that can run them. To show it
-to others, run it on your PC (`python -m streamlit run streamlit_app.py`) or watch the
-[demo video](#demo).
+**Live:** https://rbicircular.krishnamoorthyms.me/
+
+- Hosted on my own home server: Ollama (`qwen3:8b` + `nomic-embed-text`) and
+  `python -m streamlit run streamlit_app.py`, reached through my domain.
+- Why not a free cloud host: `qwen3:8b` needs about 5 GB of memory, more than free hosts offer.
+- The server is not on all the time. When the link does not open, watch the [demo video](Demo/demo.mp4)
+  or run it on your own PC with the [Setup](#setup-one-time) and [Run](#run) steps.
+- **Hosted-API route** (not built): replace the local `ChatOllama` in `app.py` with a hosted chat
+  API (for example an OpenAI-compatible endpoint, or `base_url` pointing at a remote Ollama).
+  `nomic-embed-text` is small enough for a CPU; if it is also replaced by a hosted embedding API,
+  rebuild the vector database with it. Then the app needs no large model on the host and fits on a
+  small free host such as Streamlit Community Cloud. Questions would then be sent to that API.
 
 ## Do not commit
 
